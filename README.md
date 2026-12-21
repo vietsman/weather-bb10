@@ -78,5 +78,7 @@ See `docs/` for the details.
 ## Status
 
 Developed and verified against the stock Weather app on a BlackBerry Classic
-(10.3.3). Current location uses the OS location manager and falls back to
-BigDataCloud IP-based location when no GPS fix is available.
+(10.3.3). Current location uses the OS location manager (30 s, as in stock) and
+falls back to BigDataCloud IP-based location when no GPS fix is available.
+Weather alerts are pulled from NWS (US), ECCC (Canada) and MeteoAlarm (Europe)
+and shown through the app's existing alert bar and menu action.

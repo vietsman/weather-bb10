@@ -70,18 +70,17 @@ through, which matches the observed near pass-through JSON -> model behavior.
 
 ## 3. `elapsedDays` and `observationTime`
 
-- Source JSON field: `currentConditions.observationtime`; the datetime builder
-  at `0x2209c` loads `observationTime` and `elapsedDays`, and `0x1d940`
-  post-processes them (we verified the model changes when it is supplied: a
-  numeric epoch produced `"20808 day(s) ago"`, i.e. epoch-based arithmetic).
-- Time format literals in the binary (`0xa6f0`): `h:mm`, `H:mm`, `MMMM d`,
-  `EEEE, MMMM d`, `EEEE`, `h:m AP`, `h AP`. These are Qt date/time formats, so
-  the value is expected to be a **time string** (e.g. `8:44 AM`), not an epoch
-  number.
-- Hypothesis: `observationTime` is parsed as a `QTime`, combined with the
-  current date, and `elapsedDays` is the difference in days.
-- Test status: the replacement now sends `"observationtime":"8:44 AM"`; visual
-  verification pending.
+- Source JSON field: `currentConditions.observationTime` (camelCase). In
+  `0x1d720` the app looks up `currentConditions` (`QVariant::toMap`) and then
+  `observationTime` (`QVariant::toUInt`), so the value must be a **numeric Unix
+  epoch**.
+- The elapsed-days text is `(now - observationTime) / 86400` (integer days,
+  constant `0x15180` = 86400); a missing or non-numeric value converts to 0,
+  which is where `"20808 day(s) ago"` came from.
+- Time format literals in `0xa6f0` (`h:mm`, `h:m AP`, ...) are for *display*
+  formatting, not for parsing this field.
+- Verified on the device: a numeric `observationTime` removes the bogus
+  elapsed-days label.
 
 ## 4. High/low temperature
 
@@ -123,6 +122,6 @@ network library (see `replacement-library.md`).
 | JSON payload shape | observed | on-device shim capture (`device-data/wlshim.log`) |
 | model keys | observed | `cache.json` + QML |
 | datetime fields | observed | QML |
-| observationtime formats | observed literals, behavior inferred | `tools/elfstudy.py` on `0xa6f0` |
+| observationtime | numeric epoch | verified on device |
 | function attribution | derived | exidx ranges + capstone literal resolution |
 | `High` label source | **pending REA** | not in QML, not in the binary's string table |

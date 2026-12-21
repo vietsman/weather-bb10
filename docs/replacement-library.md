@@ -52,14 +52,17 @@ Weather:
    "lat":53.55,"lon":-113.46,"tzOffset":-6,"tzId":"GMT-6:00"},
  "currentConditions":{"temp":17,"feelsLike":9,"humid":69,"text":"Overcast",
    "icon":38,"wGust":10,"wSpeed":5,"wDirText":"ENE","precip":0,
-   "uvText":"0.5","windchill":9,"observationtime":"8:44 AM"},
+   "uvText":"0.5","windchill":9,"observationTime":1797853500},
  "daily":[{"validDate":...,"sunrise":...,"sunset":...,
    "day":{"bluntPhrase":"Snow","phrase":"Snow","icon":22,"wSpeed":8,
           "wDirText":"NE","uv":0},
    "night":{...},"maxTemp":18,"minTemp":12}, ... five entries],
- "hourly":[{"time":"2026-12-21T08:00","icon":4,"temp":-8,
+ "hourly":[{"time":1797853200,"icon":4,"temp":-8,
    "feelsLike":-12,"precip":0,"text":"Overcast"}, ...],
- "links":{"current":"https://open-meteo.com/&metric=1"}}
+ "alerts":[{"headline":"Snowfall warning - snowfall warning"}],
+ "links":{"current":"https://open-meteo.com/",
+          "maps":"https://www.windy.com/...","tenday":"https://www.windy.com/...",
+          "alerts":"https://weather.gc.ca/"}}
 ```
 
 `unit` is `1` for metric and `2` for imperial (same convention as the original
@@ -73,9 +76,12 @@ Weather:
 - Geocoding: `geocoding-api.open-meteo.com/v1/search`.
 - Location ids are `AW&cityId:<lat>,<lon>`; the library accepts bare
   `cityId:<lat>,<lon>` and plain `lat,lon` too, and geocodes a plain city name.
-- The app merges `locationInfo` into its stored location, so `city`, `admin`,
-  `country` and `countryCode` are filled from a search cache persisted in
-  `$HOME/wl_locations.tsv` (the app data directory).
+- The app merges `locationInfo` into its stored location. The library always
+  fills `city`, `admin`, `country` and `countryCode`: from the Open-Meteo
+  geocoding hit when the app searched by name, or from BigDataCloud reverse
+  geocoding when the app supplied coordinates. No side files are written.
+- Alerts come from NWS (US), ECCC `api.weather.gc.ca` (Canada) and MeteoAlarm
+  feeds (Europe), normalized to `alerts[].headline` plus a `links.alerts` page.
 - WMO weather codes map to the app's bundled icon numbers (1-44) and plain
   English text.
 - HTTPS uses the device libcurl with peer verification disabled (the 2013 CA
@@ -102,9 +108,10 @@ owned by `apps:10098`, mode 755. Revert by deleting that file.
 
 ## Verification status
 
-- Search list, current conditions, five-day forecast and unit switch render
-  in the app (`screenshots/shot2.png`).
-- The hourly tab and the "elapsed days" label still need checking; the latter
-  reads `observationtime`, which the app parses as a time string.
-- Current-location (LBS) requests return error 8 until a position source is
-  wired in.
+- Search list, current conditions, five-day forecast, hourly list and unit
+  switch render in the app.
+- `observationTime` is a numeric epoch and the bogus elapsed-days label is gone.
+- Current-location requests use the OS location manager (30 s, same as stock)
+  and fall back to BigDataCloud IP-based location when no GPS fix is available.
+- Alerts were added for US/Canada/Europe; the menu item stays disabled for a
+  location with no active alerts, by design.

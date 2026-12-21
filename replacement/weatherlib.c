@@ -341,13 +341,15 @@ static size_t write_cb(void *ptr, size_t size, size_t nmemb, void *user)
 static char *g_proxy_user;
 static char *g_proxy_pass;
 
-static char *http_get(const char *url, long *status_out)
+static char *http_get_ua(const char *url, long *status_out, const char *ua)
 {
     CURL *c = curl_easy_init();
     httpbuf b = { 0 };
     if (!c)
         return NULL;
     curl_easy_setopt(c, CURLOPT_URL, url);
+    if (ua)
+        curl_easy_setopt(c, CURLOPT_USERAGENT, ua);
     curl_easy_setopt(c, CURLOPT_WRITEFUNCTION, write_cb);
     curl_easy_setopt(c, CURLOPT_WRITEDATA, &b);
     curl_easy_setopt(c, CURLOPT_CONNECTTIMEOUT, 15L);
@@ -372,6 +374,11 @@ static char *http_get(const char *url, long *status_out)
         return NULL;
     }
     return b.p;
+}
+
+static char *http_get(const char *url, long *status_out)
+{
+    return http_get_ua(url, status_out, NULL);
 }
 
 /* ------------------------------------------------------- location identity */
@@ -559,6 +566,126 @@ static char *build_search_json(const char *query)
     return sb_take(&out);
 }
 
+/* ----------------------------------------------------------------- alerts */
+
+static const char *meteoalarm_country(const char *cc)
+{
+    static const struct { const char *cc, *name; } map[] = {
+        { "AT", "austria" }, { "BE", "belgium" }, { "BG", "bulgaria" }, { "CH", "switzerland" },
+        { "CY", "cyprus" }, { "CZ", "czechia" }, { "DE", "germany" }, { "DK", "denmark" },
+        { "EE", "estonia" }, { "ES", "spain" }, { "FI", "finland" }, { "FR", "france" },
+        { "GB", "united kingdom" }, { "GR", "greece" }, { "HR", "croatia" }, { "HU", "hungary" },
+        { "IE", "ireland" }, { "IS", "iceland" }, { "IT", "italy" }, { "LT", "lithuania" },
+        { "LU", "luxembourg" }, { "LV", "latvia" }, { "MD", "moldova" }, { "ME", "montenegro" },
+        { "MK", "north macedonia" }, { "MT", "malta" }, { "NL", "netherlands" }, { "NO", "norway" },
+        { "PL", "poland" }, { "PT", "portugal" }, { "RO", "romania" }, { "RS", "serbia" },
+        { "SE", "sweden" }, { "SI", "slovenia" }, { "SK", "slovakia" }, { "UA", "ukraine" }
+    };
+    if (!cc)
+        return NULL;
+    for (size_t i = 0; i < sizeof map / sizeof map[0]; ++i)
+        if (!strcmp(cc, map[i].cc))
+            return map[i].name;
+    return NULL;
+}
+
+static void add_alert(sbuf *alerts, int *n, const char *headline)
+{
+    if (!headline || !headline[0])
+        return;
+    if ((*n)++)
+        sb_printf(alerts, ",");
+    sb_printf(alerts, "{\"headline\":");
+    sb_json_str(alerts, headline);
+    sb_printf(alerts, "}");
+}
+
+/* Append the "alerts" array; returns its size and fills alert_url with the
+ * page the alert bar should open. Sources: NWS (US), ECCC (CA), MeteoAlarm (EU). */
+static int append_alerts(sbuf *out, double lat, double lon, const char *cc,
+                         char *alert_url, size_t alert_url_sz)
+{
+    sbuf alerts = { 0 };
+    int n = 0;
+    alert_url[0] = 0;
+
+    if (cc && !strcmp(cc, "US")) {
+        char u[256];
+        snprintf(u, sizeof u, "https://api.weather.gov/alerts/active?point=%.4f,%.4f", lat, lon);
+        char *body = http_get_ua(u, NULL, "weather-bb10-revival/1.0");
+        if (body) {
+            jparser jp = { body, 0 };
+            jval *root = jparse_value(&jp);
+            jval *feats = jget(root, "features");
+            for (int i = 0; feats && i < feats->n && n < 10; ++i) {
+                jval *p = jget(jidx(feats, i), "properties");
+                const char *head = jstr(jget(p, "headline"), NULL);
+                if (!head || !head[0])
+                    head = jstr(jget(p, "event"), "Weather alert");
+                add_alert(&alerts, &n, head);
+            }
+            jfree(root);
+            free(body);
+        }
+        snprintf(alert_url, alert_url_sz, "https://www.weather.gov/");
+    } else if (cc && !strcmp(cc, "CA")) {
+        char u[256];
+        snprintf(u, sizeof u,
+                 "https://api.weather.gc.ca/collections/weather-alerts/items?bbox=%.4f,%.4f,%.4f,%.4f&f=json&limit=20",
+                 lon - 0.5, lat - 0.3, lon + 0.5, lat + 0.3);
+        char *body = http_get(u, NULL);
+        if (body) {
+            jparser jp = { body, 0 };
+            jval *root = jparse_value(&jp);
+            jval *feats = jget(root, "features");
+            for (int i = 0; feats && i < feats->n && n < 10; ++i) {
+                jval *p = jget(jidx(feats, i), "properties");
+                const char *name = jstr(jget(p, "alert_name_en"), NULL);
+                const char *shortname = jstr(jget(p, "alert_short_name_en"), NULL);
+                char buf[192];
+                if (shortname && shortname[0] && name && name[0])
+                    snprintf(buf, sizeof buf, "%s - %s", shortname, name);
+                else
+                    snprintf(buf, sizeof buf, "%s", name ? name : (shortname ? shortname : ""));
+                add_alert(&alerts, &n, buf);
+            }
+            jfree(root);
+            free(body);
+        }
+        snprintf(alert_url, alert_url_sz, "https://weather.gc.ca/");
+    } else {
+        const char *name = meteoalarm_country(cc);
+        if (name) {
+            char u[256];
+            snprintf(u, sizeof u, "https://feeds.meteoalarm.org/api/v1/warnings/feeds-%s", name);
+            char *body = http_get(u, NULL);
+            if (body) {
+                jparser jp = { body, 0 };
+                jval *root = jparse_value(&jp);
+                jval *warns = jget(root, "warnings");
+                for (int i = 0; warns && i < warns->n && n < 10; ++i) {
+                    jval *info = jidx(jget(jget(jidx(warns, i), "alert"), "info"), 0);
+                    const char *head = jstr(jget(info, "headline"), NULL);
+                    if (!head || !head[0])
+                        head = jstr(jget(info, "event"), "Weather warning");
+                    add_alert(&alerts, &n, head);
+                }
+                jfree(root);
+                free(body);
+            }
+            snprintf(alert_url, alert_url_sz, "https://www.meteoalarm.org/");
+        }
+    }
+
+    sb_printf(out, "\"alerts\":[");
+    if (alerts.p)
+        sb_printf(out, "%s", alerts.p);
+    sb_printf(out, "],");
+    wlog("[wl] alerts: %d for cc=%s\n", n, cc ? cc : "(none)");
+    free(alerts.p);
+    return n;
+}
+
 static char *build_weather_json_hint(const char *location, int unit, const char *location_id,
                                     const locent *hint)
 {
@@ -728,10 +855,17 @@ static char *build_weather_json_hint(const char *location, int unit, const char 
     }
     sb_printf(&out, "],");
 
+    char alert_url[128];
+    int alert_count = append_alerts(&out, lat, lon, ident.cc, alert_url, sizeof alert_url);
+
     sb_printf(&out, "\"links\":{");
-    sb_printf(&out, "\"current\":\"https://www.windy.com/?%.4f,%.4f,8\",", lat, lon);
+    sb_printf(&out, "\"current\":\"https://open-meteo.com/\",");
     sb_printf(&out, "\"maps\":\"https://www.windy.com/-Radar-radar?%.4f,%.4f,7,radar\",", lat, lon);
     sb_printf(&out, "\"tenday\":\"https://www.windy.com/-10-day-forecast-10day?%.4f,%.4f,8\"", lat, lon);
+    if (alert_count > 0) {
+        sb_printf(&out, ",\"alerts\":");
+        sb_json_str(&out, alert_url);
+    }
     sb_printf(&out, "}}");
     jfree(root);
     free(body);
