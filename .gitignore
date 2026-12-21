@@ -1,0 +1,14 @@
+# build outputs
+*.so
+*.so.1
+*.o
+wtest
+wtest_async
+dltest
+__pycache__/
+*.pyc
+
+# runtime logs and captures
+*.log
+*.out
+*.ppm
