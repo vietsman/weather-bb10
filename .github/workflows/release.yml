@@ -1,0 +1,35 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build libweatherlib.so.1
+        run: ./build.sh dist/libweatherlib.so.1
+
+      - name: Assemble release bundle
+        run: |
+          cp install.sh INSTALL.md dist/
+          chmod +x dist/install.sh
+          cd dist
+          sha256sum libweatherlib.so.1 install.sh INSTALL.md > SHA256SUMS
+          zip -r "../weather-bb10-${GITHUB_REF_NAME}.zip" \
+            libweatherlib.so.1 install.sh INSTALL.md SHA256SUMS
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            weather-bb10-${{ github.ref_name }}.zip
+            dist/SHA256SUMS
+          generate_release_notes: true

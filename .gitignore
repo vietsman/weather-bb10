@@ -12,3 +12,8 @@ __pycache__/
 *.log
 *.out
 *.ppm
+
+# local build / release output
+dist/
+*.zip
+SHA256SUMS
