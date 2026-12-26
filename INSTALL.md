@@ -25,12 +25,6 @@ Installation runs from a computer, over SSH, as **root**.
    ./install.sh root@<phone-ip>
    ```
 
-   A non-standard SSH port can be passed via the environment:
-
-   ```sh
-   SSH_OPTS="-p 2222" ./install.sh root@<phone-ip>
-   ```
-
 3. Launch Weather on the phone. The patched files persist across reboots; if
    an OS update restores the stock files, re-run the installer.
 

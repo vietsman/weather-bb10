@@ -76,12 +76,6 @@ Installation runs from a computer, over SSH, as **root**:
    ./install.sh root@<phone-ip>
    ```
 
-   A non-standard SSH port can be passed via the environment:
-
-   ```sh
-   SSH_OPTS="-p 2222" ./install.sh root@<phone-ip>
-   ```
-
 4. Open Weather. First launch may take a few seconds while it fetches.
 
 See [`INSTALL.md`](INSTALL.md) for requirements and details.
