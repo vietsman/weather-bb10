@@ -2,8 +2,8 @@
 # Install the Open-Meteo replacement and Open-Meteo branding into the stock
 # BlackBerry 10 Weather app. Files are overwritten in place (owned by apps:10098).
 #
-# Works from the repo tree or from the unified release zip (the library is
-# at data/libweatherlib.so.1 there).
+# Works from the repo tree or from the release zip (the library sits next
+# to this script there).
 #
 # Usage: ./install.sh root@<phone-ip> [path/to/libweatherlib.so.1]
 set -eu
