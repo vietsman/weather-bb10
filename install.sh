@@ -2,6 +2,9 @@
 # Install the Open-Meteo replacement and Open-Meteo branding into the stock
 # BlackBerry 10 Weather app. Files are overwritten in place (owned by apps:10098).
 #
+# Works from the repo tree or from the unified release zip (the library is
+# at data/libweatherlib.so.1 there).
+#
 # Usage: ./install.sh root@<phone-ip> [path/to/libweatherlib.so.1]
 set -eu
 
@@ -17,6 +20,8 @@ if [ "${2:-}" ]; then
     LIB=$2
 elif [ -f "$SCRIPT_DIR/libweatherlib.so.1" ]; then
     LIB=$SCRIPT_DIR/libweatherlib.so.1
+elif [ -f "$SCRIPT_DIR/data/libweatherlib.so.1" ]; then
+    LIB=$SCRIPT_DIR/data/libweatherlib.so.1
 elif [ -f "$SCRIPT_DIR/replacement/libweatherlib.so.1" ]; then
     LIB=$SCRIPT_DIR/replacement/libweatherlib.so.1
 else

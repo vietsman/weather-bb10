@@ -17,23 +17,12 @@ jobs:
       - name: Build libweatherlib.so.1
         run: ./build.sh dist/libweatherlib.so.1
 
-      - name: Assemble release bundle
-        run: |
-          cp install.sh INSTALL.md dist/
-          chmod +x dist/install.sh
-          cd dist
-          sha256sum libweatherlib.so.1 install.sh INSTALL.md > SHA256SUMS
-          zip -r "../weather-bb10-${GITHUB_REF_NAME}.zip" \
-            libweatherlib.so.1 install.sh INSTALL.md SHA256SUMS
-
-      - name: Pack AutoRoot addon zip
+      - name: Pack release zip (AutoRoot addon + SSH bundle)
         run: ./pack-addon.sh "${GITHUB_REF_NAME#v}" dist/libweatherlib.so.1
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            weather-bb10-${{ github.ref_name }}.zip
-            dist/weather-bb10-addon-${{ github.ref_name }}.zip
-            dist/SHA256SUMS
+            dist/weather-bb10-${{ github.ref_name }}.zip
           generate_release_notes: true

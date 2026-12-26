@@ -15,8 +15,25 @@ into the stock BlackBerry 10 Weather app (`sys.weather`).
 
 ## Install
 
-1. Download and extract `weather-bb10-<version>.zip` from the GitHub release
-   (the files are `libweatherlib.so.1`, `install.sh`, `INSTALL.md`, `SHA256SUMS`).
+The release ships a single zip (`weather-bb10-<version>.zip`) that installs
+either way: as an AutoRoot v4 addon package on the phone, or as a
+computer-side SSH bundle.
+
+### On the phone (AutoRoot v4 addon)
+
+1. Copy `weather-bb10-<version>.zip` to the phone (e.g. `/tmp` over SSH).
+2. Run:
+
+   ```sh
+   /var/rootdata/installer /tmp/weather-bb10-<version>.zip
+   ```
+
+3. Launch Weather on the phone. The addon is idempotent: the boot loader
+   re-applies it cleanly after OS updates restore the stock files.
+
+### From a computer (SSH)
+
+1. Download and extract the zip.
 2. Run, replacing the address with your phone's:
 
    ```sh
@@ -83,10 +100,9 @@ ssh root@<phone-ip> 'rm /apps/sys.weather.gYABgKOf0EhVEWtCxrbBQ00sPSg/native/lib
 ```
 
 This requires Docker and pulls `yamsergey/bb10-ndk:0.6` (BlackBerry 10 Native
-SDK 10.3.1). It writes `replacement/libweatherlib.so.1`. A release bundle can
-also be built locally with:
+SDK 10.3.1). It writes `replacement/libweatherlib.so.1`. The release zip can
+be built locally with:
 
 ```sh
-./build.sh dist/libweatherlib.so.1
-cp install.sh INSTALL.md dist/
+./pack-addon.sh <version>
 ```

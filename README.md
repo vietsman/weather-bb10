@@ -68,20 +68,24 @@ If either of these is missing, don't bother installing this — it won't work.
 
 1. Root your device (see [bb10.root.sx](https://bb10.root.sx/)) and install
    [Trellis](https://github.com/JBraddockm/trellis/releases/tag/latest).
-2. Download `weather-bb10-addon-v1.1.0.zip` from the
-   [v1.1.0 release](https://github.com/vietsman/weather-bb10/releases/tag/v1.1.0).
-3. Copy the zip to the phone (e.g. `/tmp` over SSH).
-4. On the phone, run:
+2. Download `weather-bb10-v<version>.zip` from the
+   [latest release](https://github.com/vietsman/weather-bb10/releases/latest).
+   One zip installs either way:
+3. On the phone: copy it to `/tmp` and run
 
    ```sh
-   /var/rootdata/installer /tmp/weather-bb10-addon-v1.1.0.zip
+   /var/rootdata/installer /tmp/weather-bb10-v<version>.zip
    ```
 
-5. Open Weather. First launch may take a few seconds while it fetches.
+   From a computer: extract it and run
 
-Prefer SSH? There's also a plain installer bundle (`weather-bb10-v1.1.0.zip`)
-in the same release: `./install.sh root@<phone-ip>`. See
-[`INSTALL.md`](INSTALL.md) for requirements and details.
+   ```sh
+   ./install.sh root@<phone-ip>
+   ```
+
+4. Open Weather. First launch may take a few seconds while it fetches.
+
+See [`INSTALL.md`](INSTALL.md) for requirements and details.
 
 Developed and verified on a BlackBerry Classic running OS 10.3.3; every 10.3.x
 device ships the same stock Weather app, so it should work across the line.
