@@ -105,6 +105,10 @@ with the Open-Meteo backend:
 
 <img src="screenshots/hourly-tab.png" alt="Hourly tab, evening hours with clear skies" width="360">
 
+**Location search (Open-Meteo geocoding):**
+
+<img src="screenshots/location-search.png" alt="Location search with geocoding results" width="360">
+
 ## Credits
 
 - **This project:** [github.com/vietsman/weather-bb10](https://github.com/vietsman/weather-bb10) —
