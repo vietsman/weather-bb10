@@ -1,6 +1,6 @@
 # weather-bb10
 
-<img src="screenshots/current-tab.png" alt="Stock BB10 Weather app, Current tab, fed by Open-Meteo" width="360">
+<img src="screenshots/current-tab-dec25.png" alt="Stock BB10 Weather app, Current tab, fed by Open-Meteo" width="360">
 
 **The stock BlackBerry 10 Weather app lives again.** It has been dead weight for
 years: it pulls data from AccuWeather's old widget service
@@ -87,6 +87,23 @@ Developed and verified on a BlackBerry Classic running OS 10.3.3; every 10.3.x
 device ships the same stock Weather app, so it should work across the line.
 Reports from other devices (Q10, Q5, Z10, Z30, Passport, Leap…) are very
 welcome, especially if something breaks.
+
+## Screenshots
+
+On-device captures from a BlackBerry Classic, running the stock Weather app
+with the Open-Meteo backend:
+
+**Current tab — today (Fri Dec 25):**
+
+<img src="screenshots/current-tab-dec25.png" alt="Current tab, Friday December 25, clear and -6°C" width="360">
+
+**Current tab — the following day (Sun Dec 27), day/night split:**
+
+<img src="screenshots/current-tab-dec27.png" alt="Current tab, Sunday December 27, day and night forecast" width="360">
+
+**Hourly tab:**
+
+<img src="screenshots/hourly-tab.png" alt="Hourly tab, evening hours with clear skies" width="360">
 
 ## Credits
 
