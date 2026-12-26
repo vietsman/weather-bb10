@@ -26,10 +26,14 @@ jobs:
           zip -r "../weather-bb10-${GITHUB_REF_NAME}.zip" \
             libweatherlib.so.1 install.sh INSTALL.md SHA256SUMS
 
+      - name: Pack AutoRoot addon zip
+        run: ./pack-addon.sh "${GITHUB_REF_NAME#v}" dist/libweatherlib.so.1
+
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
           files: |
             weather-bb10-${{ github.ref_name }}.zip
+            dist/weather-bb10-addon-${{ github.ref_name }}.zip
             dist/SHA256SUMS
           generate_release_notes: true
